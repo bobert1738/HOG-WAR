@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>HOG WAR — WWI Trench Warfare Simulator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b0a08;color:#d8d2c2;font-family:"Oswald","Arial Narrow","Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+.pv{position:absolute;overflow:hidden;font-size:13px;letter-spacing:.08em;text-shadow:0 1px 2px #000}
+.pv>div{position:absolute}
+.vig{inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(90,6,4,.85) 100%);opacity:0;transition:opacity .15s}
+.gasT{inset:0;background:rgba(150,150,40,.55);opacity:0;transition:opacity .6s}
+.fade{inset:0;background:#120403;opacity:0}
+.scopeO{inset:0;display:none;background:radial-gradient(circle closest-side at 50% 50%,transparent 0 76%,rgba(0,0,0,.7) 77%,#000 79%)}
+.scopeO:before,.scopeO:after{content:"";position:absolute;background:#000}
+.scopeO:before{left:50%;top:12%;bottom:12%;width:1px}.scopeO:after{top:50%;left:12%;right:12%;height:1px}
+.maskO{inset:0;display:none;background:#0a0a08;-webkit-mask-image:radial-gradient(ellipse 27% 44% at 29% 52%,transparent 0 86%,#000 100%),radial-gradient(ellipse 27% 44% at 71% 52%,transparent 0 86%,#000 100%);-webkit-mask-composite:source-in;mask-image:radial-gradient(ellipse 27% 44% at 29% 52%,transparent 0 86%,#000 100%),radial-gradient(ellipse 27% 44% at 71% 52%,transparent 0 86%,#000 100%);mask-composite:intersect}
+.maskO+.slitO{}
+.slitO{inset:0;display:none;background:linear-gradient(#060605 0 33%,rgba(6,6,5,.0) 36% 61%,#060605 64%),linear-gradient(90deg,#060605 0 6%,transparent 12% 88%,#060605 94%)}
+.cross{left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(235,230,210,.75);box-shadow:0 0 2px #000}
+.top{top:8px;left:0;right:0;text-align:center;font-size:13px;opacity:.9}
+.top .r{color:#e9e4d6}.top .b{color:#9db0d8}.top small{opacity:.6;font-size:11px}.top em{opacity:.35;font-style:normal;margin:0 8px}
+.bl{left:14px;bottom:12px;font-size:12px;opacity:.9}
+.hp{width:120px;height:5px;background:rgba(0,0,0,.5);margin-bottom:5px;border:1px solid rgba(255,255,255,.18)}.hp i{display:block;height:100%;background:#a8312a}
+.br{right:14px;bottom:12px;font-size:12px;text-align:right;opacity:.9}
+.prompt{left:0;right:0;bottom:22%;text-align:center;font-size:14px}
+.subt{left:0;right:0;bottom:13%;text-align:center;font-size:15px;font-style:italic;color:#e8e0c8}
+.center{left:0;right:0;top:38%;text-align:center;font-size:20px;letter-spacing:.2em;color:#e9d9c9}
+#status{position:fixed;left:0;right:0;top:34px;text-align:center;font-size:13px;color:#e6c27a;pointer-events:none;text-shadow:0 1px 2px #000}
+#menu{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,rgba(40,34,26,.82),rgba(8,7,6,.96));overflow:auto;-webkit-user-select:none}
+.screen{display:none;width:min(560px,92vw);padding:22px 4px;text-align:center}
+.screen.on{display:block}
+h1{font-size:clamp(44px,11vw,84px);letter-spacing:.14em;color:#e9e2cf;text-shadow:0 3px 0 #3b0d0a,0 0 30px rgba(0,0,0,.8);line-height:1}
+h2{font-size:22px;letter-spacing:.2em;margin-bottom:14px;color:#e9e2cf}
+.tag{letter-spacing:.34em;font-size:12px;opacity:.65;margin:8px 0 22px}
+button,.btn{display:block;width:100%;margin:8px 0;padding:13px 10px;background:rgba(216,210,194,.07);border:1px solid rgba(216,210,194,.3);color:#e9e2cf;font:inherit;font-size:16px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+button:hover{background:rgba(216,210,194,.18)}button:disabled{opacity:.35;cursor:default}
+button.sel{background:#d8d2c2;color:#15120e}
+.row{display:flex;gap:8px}.row>*{flex:1}
+label{display:block;text-align:left;font-size:12px;letter-spacing:.16em;opacity:.75;margin:12px 0 4px;text-transform:uppercase}
+input[type=text],select{width:100%;padding:11px;background:#15120e;border:1px solid rgba(216,210,194,.3);color:#e9e2cf;font:inherit;font-size:16px;letter-spacing:.12em;-webkit-user-select:text;user-select:text}
+input[type=range]{width:100%}
+.code{font-size:46px;letter-spacing:.3em;color:#e6c27a;margin:6px 0 2px;-webkit-user-select:text;user-select:text}
+.plist{margin:12px 0;text-align:left;font-size:14px;border:1px solid rgba(216,210,194,.2)}.plist div{padding:8px 12px;border-bottom:1px solid rgba(216,210,194,.1);display:flex;justify-content:space-between}
+.help{font-size:11.5px;line-height:1.7;opacity:.62;margin-top:16px;letter-spacing:.05em;text-align:left}
+.note{font-size:12px;opacity:.7;margin:8px 0;line-height:1.5}
+.err{color:#e8776b;font-size:13px;min-height:18px;margin:6px 0}
+#touch{position:fixed;inset:0;z-index:5;display:none}
+#tstick{position:absolute;left:26px;bottom:26px;width:110px;height:110px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.18)}
+#tstick i{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.35)}
+#touch b{position:absolute;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(0,0,0,.25);color:#eee;font-size:10px;font-weight:400;display:flex;align-items:center;justify-content:center;letter-spacing:.05em}
+#touch b.on{background:rgba(255,255,255,.3)}
+#touch b[data-k=fire]{right:24px;bottom:70px;width:74px;height:74px}#touch b[data-k=aim]{right:108px;bottom:34px}#touch b[data-k=jump]{right:24px;bottom:156px}
+#touch b[data-k=reload]{right:108px;bottom:100px}#touch b[data-k=interact]{right:172px;bottom:34px}#touch b[data-k=next]{right:90px;bottom:168px}
+#touch b[data-k=mask]{right:24px;top:56px}#touch b[data-k=crouchT]{left:150px;bottom:20px}#touch b[data-k=gren]{right:88px;top:56px}#touch b[data-k=melee]{right:152px;top:56px}#touch b[data-k=scope]{right:216px;top:56px}#touch b[data-k=pause]{left:14px;top:40px;width:40px;height:40px}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"></div>
+<div id="status"></div>
+<div id="menu">
+  <div class="screen on" id="m-main">
+    <h1>HOG WAR</h1><div class="tag">WWI TRENCH WARFARE · 100 VS 100</div>
+    <button data-go="single">Single Player</button>
+    <button data-go="host">Host Online Match</button>
+    <button data-go="join">Join by Code</button>
+    <button data-go="split">Local Split-Screen</button>
+    <button data-go="settings">Settings</button>
+    <div class="help"><b>On foot</b> WASD move · mouse look · LMB fire · RMB aim · Shift sprint · C crouch · Space jump · R reload · 1 rifle 2 pistol 3 grenade 4 bacon · F stab · Q grenade · T scope on/off · G gas mask · E mount / board / dismount · Esc pause<br>
+    <b>Tank</b> W/S drive · A/D steer · mouse aims gun · LMB cannon · RMB machine gun<br>
+    <b>Biplane</b> W/S throttle · mouse pitch & roll · A/D rudder · LMB guns · Space bomb<br>
+    <b>Gamepad</b> sticks move/look · RT fire · LT aim · A jump · B crouch · X reload/use · Y weapon · LB grenade · RB stab · D-pad ↑ mask ↓ scope</div>
+  </div>
+  <div class="screen" id="m-single">
+    <h2>Choose your side</h2>
+    <button data-team="0">Red Team — white fatigues</button>
+    <button data-team="1">Blue Team — black fatigues</button>
+    <label>Rifle</label><div class="row"><button id="scope0" class="sel">Iron sights</button><button id="scope1">Scope</button></div>
+    <button data-go="main">Back</button>
+  </div>
+  <div class="screen" id="m-split">
+    <h2>Local split-screen</h2>
+    <label>Player 1</label><div class="row"><select id="sp1t"><option value="0">Red — white fatigues</option><option value="1">Blue — black fatigues</option></select><select id="sp1d"><option value="kbm">Keyboard + mouse</option><option value="pad0">Gamepad 1</option><option value="pad1">Gamepad 2</option></select></div>
+    <label>Player 2</label><div class="row"><select id="sp2t"><option value="0">Red — white fatigues</option><option value="1" selected>Blue — black fatigues</option></select><select id="sp2d"><option value="pad0">Gamepad 1</option><option value="pad1">Gamepad 2</option><option value="kbm">Keyboard + mouse</option></select></div>
+    <label>Screen division</label><div class="row"><button id="splith" class="sel">Top / bottom</button><button id="splitv">Side by side</button></div>
+    <div class="note" id="padnote"></div>
+    <button id="splitgo">Start battle</button><button data-go="main">Back</button>
+  </div>
+  <div class="screen" id="m-host">
+    <h2>Private match</h2><div class="note">Share this code</div><div class="code" id="hcode">······</div><div class="note" id="hvia"></div>
+    <div class="plist" id="hplayers"></div>
+    <div class="row"><button id="hteam0" class="sel">Red</button><button id="hteam1">Blue</button></div>
+    <button id="hstart" disabled>Start battle</button><div class="err" id="herr"></div><button id="hback">Cancel</button>
+  </div>
+  <div class="screen" id="m-join">
+    <h2>Join by code</h2>
+    <input type="text" id="jcode" maxlength="6" placeholder="ROOM CODE" autocomplete="off" autocapitalize="characters" style="text-align:center;font-size:28px;letter-spacing:.3em">
+    <button id="jgo">Join</button><div class="err" id="jerr"></div>
+    <div id="jlobby" style="display:none"><div class="plist" id="jplayers"></div><div class="row"><button id="jteam0" class="sel">Red</button><button id="jteam1">Blue</button></div><button id="jready">Ready up</button><div class="note">Waiting for the host to start…</div></div>
+    <button id="jback">Back</button>
+  </div>
+  <div class="screen" id="m-settings">
+    <h2>Settings</h2>
+    <label>Name</label><input type="text" id="sname" maxlength="16">
+    <label>Graphics quality</label><div class="row"><button data-q="low">Low</button><button data-q="med">Medium</button><button data-q="high">High</button></div>
+    <label>Look sensitivity</label><input type="range" id="ssens" min="0.3" max="3" step="0.1">
+    <label>Volume</label><input type="range" id="svol" min="0" max="1" step="0.05">
+    <div class="row"><button id="sinv">Invert flight Y: off</button><button id="ssub">Subtitles: on</button></div>
+    <label>Relay server URL (optional — leave empty for peer-to-peer)</label><input type="text" id="srelay" placeholder="wss://your-relay.example.com">
+    <button id="sback">Done</button>
+  </div>
+  <div class="screen" id="m-pause">
+    <h2>Paused</h2><button id="presume">Resume</button><button id="prestart">Restart match</button><button data-go2="settings">Settings</button><button id="pquit">Change faction / main menu</button>
+  </div>
+  <div class="screen" id="m-end">
+    <h2 id="etitle">Victory</h2><div class="note" id="estats"></div><button id="erestart">Restart match</button><button id="equit">Change faction / main menu</button>
+  </div>
+  <div class="screen" id="m-load"><h2>Digging trenches…</h2></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

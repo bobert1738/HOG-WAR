@@ -1,0 +1,8 @@
+{
+  "name": "hog-war",
+  "version": "1.0.0",
+  "description": "HOG WAR — WWI trench warfare simulator with pigs (browser, three.js)",
+  "license": "MIT",
+  "scripts": { "start": "node server/relay.js" },
+  "dependencies": { "ws": "^8.18.0" }
+}
